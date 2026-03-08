@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moe Kyaw Aung — Developer Wiki</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Fira+Code:wght@300;400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00fff7;
+    --magenta: #ff00c8;
+    --yellow: #ffe600;
+    --green: #00ff88;
+    --orange: #ff6a00;
+    --blue: #0066ff;
+    --purple: #9000ff;
+    --white: #f0f4ff;
+    --bg: #040810;
+    --surface: #070d1a;
+    --border: rgba(0,255,247,0.18);
+    --glow-cyan: 0 0 20px #00fff7aa, 0 0 60px #00fff733;
+    --glow-mag: 0 0 20px #ff00c8aa, 0 0 60px #ff00c833;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Fira Code', monospace;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  #cursor {
+    width: 14px; height: 14px;
+    border: 2px solid var(--cyan);
+    border-radius: 50%;
+    position: fixed; pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: width .2s, height .2s, background .2s;
+    box-shadow: var(--glow-cyan);
+  }
+  #cursor-trail {
+    width: 40px; height: 40px;
+    border: 1px solid rgba(0,255,247,0.3);
+    border-radius: 50%;
+    position: fixed; pointer-events: none; z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: left .1s ease-out, top .1s ease-out;
+  }
+
+  /* CANVAS BG */
+  #hypercube-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0; opacity: 0.35;
+    pointer-events: none;
+  }
+
+  /* SCANLINES */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* LAYOUT */
+  .wiki-layout {
+    position: relative; z-index: 2;
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+    gap: 24px;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: sticky; top: 20px;
+    height: fit-content;
+    border: 1px solid var(--border);
+    background: rgba(7,13,26,0.92);
+    backdrop-filter: blur(12px);
+    padding: 24px 18px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 30px rgba(0,255,247,0.04);
+  }
+
+  .sidebar::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), var(--magenta), var(--cyan), transparent);
+    animation: borderScan 3s linear infinite;
+  }
+
+  @keyframes borderScan {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .sidebar-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-section { margin-bottom: 18px; }
+
+  .nav-section-title {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--magenta);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .nav-link {
+    display: block;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: rgba(240,244,255,0.65);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: all .2s;
+    font-family: 'Fira Code', monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-link:hover {
+    color: var(--cyan);
+    border-left-color: var(--cyan);
+    background: rgba(0,255,247,0.06);
+    padding-left: 14px;
+  }
+
+  .nav-link.active {
+    color: var(--green);
+    border-left-color: var(--green);
+  }
+
+  /* STATUS BADGES */
+  .status-bar {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .status-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 10px;
+    color: rgba(240,244,255,0.5);
+    margin-bottom: 6px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.cyan { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation-delay: .5s; }
+  .dot.mag { background: var(--magenta); box-shadow: 0 0 8px var(--magenta); animation-delay: 1s; }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  /* MAIN CONTENT */
+  .main {
+    display: flex; flex-direction: column; gap: 32px;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    padding: 48px 40px;
+    border: 1px solid var(--border);
+    background: rgba(7,13,26,0.7);
+    overflow: hidden;
+    border-radius: 4px;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 50%, rgba(0,102,255,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 20% 30%, rgba(255,0,200,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-tag {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--magenta);
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .hero-tag::before {
+    content: '';
+    display: inline-block;
+    width: 30px; height: 1px;
+    background: var(--magenta);
+  }
+
+  .hero-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2rem, 4vw, 3.6rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -1px;
+    margin-bottom: 10px;
+  }
+
+  .name-line1 { color: var(--white); }
+  .name-line2 {
+    background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--yellow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 200%;
+    animation: gradShift 4s linear infinite;
+  }
+
+  @keyframes gradShift {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
+  .hero-subtitle {
+    font-family: 'Fira Code', monospace;
+    font-size: 13px;
+    color: rgba(240,244,255,0.5);
+    margin-bottom: 24px;
+    line-height: 1.7;
+  }
+
+  .hero-subtitle span { color: var(--cyan); }
+
+  .hero-tags {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+
+  .tag {
+    padding: 4px 12px;
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: 1px solid;
+    border-radius: 2px;
+    transition: all .2s;
+  }
+
+  .tag-cyan { color: var(--cyan); border-color: rgba(0,255,247,0.4); background: rgba(0,255,247,0.06); }
+  .tag-mag { color: var(--magenta); border-color: rgba(255,0,200,0.4); background: rgba(255,0,200,0.06); }
+  .tag-green { color: var(--green); border-color: rgba(0,255,136,0.4); background: rgba(0,255,136,0.06); }
+  .tag-yellow { color: var(--yellow); border-color: rgba(255,230,0,0.4); background: rgba(255,230,0,0.06); }
+  .tag-purple { color: var(--purple); border-color: rgba(144,0,255,0.4); background: rgba(144,0,255,0.06); }
+
+  .tag:hover { transform: translateY(-2px); box-shadow: 0 4px 20px currentColor; }
+
+  /* WIKI SECTION */
+  .wiki-section {
+    border: 1px solid var(--border);
+    background: rgba(7,13,26,0.85);
+    backdrop-filter: blur(8px);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,255,247,0.04);
+  }
+
+  .section-icon {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: rgba(0,255,247,0.08);
+  }
+
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    flex: 1;
+  }
+
+  .section-edit {
+    font-size: 10px;
+    color: rgba(240,244,255,0.3);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .section-body { padding: 24px; }
+
+  /* PROJECT GRID */
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .project-card {
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    padding: 18px;
+    border-radius: 4px;
+    transition: all .3s;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .project-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+
+  .project-card:nth-child(1)::before { background: linear-gradient(90deg, var(--cyan), var(--blue)); }
+  .project-card:nth-child(2)::before { background: linear-gradient(90deg, var(--magenta), var(--purple)); }
+  .project-card:nth-child(3)::before { background: linear-gradient(90deg, var(--green), var(--cyan)); }
+  .project-card:nth-child(4)::before { background: linear-gradient(90deg, var(--yellow), var(--orange)); }
+  .project-card:nth-child(5)::before { background: linear-gradient(90deg, var(--purple), var(--magenta)); }
+  .project-card:nth-child(6)::before { background: linear-gradient(90deg, var(--orange), var(--yellow)); }
+
+  .project-card:hover {
+    border-color: rgba(0,255,247,0.25);
+    background: rgba(0,255,247,0.04);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(0,255,247,0.08);
+  }
+
+  .project-card:hover::before { opacity: 1; }
+
+  .project-num {
+    font-size: 10px;
+    color: rgba(240,244,255,0.25);
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .project-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+
+  .project-desc {
+    font-size: 11px;
+    color: rgba(240,244,255,0.5);
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .project-stack {
+    display: flex; flex-wrap: wrap; gap: 5px;
+  }
+
+  .stack-chip {
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .chip-kotlin { background: rgba(255,106,0,0.2); color: var(--orange); border: 1px solid rgba(255,106,0,0.3); }
+  .chip-compose { background: rgba(0,102,255,0.2); color: var(--blue); border: 1px solid rgba(0,102,255,0.3); }
+  .chip-firebase { background: rgba(255,230,0,0.15); color: var(--yellow); border: 1px solid rgba(255,230,0,0.3); }
+  .chip-ai { background: rgba(0,255,136,0.15); color: var(--green); border: 1px solid rgba(0,255,136,0.3); }
+  .chip-motion { background: rgba(255,0,200,0.15); color: var(--magenta); border: 1px solid rgba(255,0,200,0.3); }
+  .chip-room { background: rgba(144,0,255,0.2); color: var(--purple); border: 1px solid rgba(144,0,255,0.3); }
+  .chip-retrofit { background: rgba(0,255,247,0.15); color: var(--cyan); border: 1px solid rgba(0,255,247,0.3); }
+
+  /* SKILL BARS */
+  .skill-row {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .skill-name {
+    font-family: 'Fira Code', monospace;
+    font-size: 11px;
+    color: rgba(240,244,255,0.7);
+    width: 130px;
+    flex-shrink: 0;
+  }
+
+  .skill-bar-bg {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .skill-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    position: relative;
+    animation: fillIn 1.5s ease-out forwards;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+
+  @keyframes fillIn {
+    to { transform: scaleX(1); }
+  }
+
+  .skill-bar-fill::after {
+    content: '';
+    position: absolute; right: 0; top: -2px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: inherit;
+    filter: brightness(1.5);
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .skill-level {
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    color: rgba(240,244,255,0.35);
+    width: 35px;
+    text-align: right;
+  }
+
+  /* ROADMAP */
+  .roadmap {
+    position: relative;
+    padding-left: 30px;
+  }
+
+  .roadmap::before {
+    content: '';
+    position: absolute; left: 8px; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--cyan), var(--magenta), var(--yellow), var(--green), var(--purple));
+    opacity: 0.4;
+  }
+
+  .roadmap-phase {
+    position: relative;
+    margin-bottom: 32px;
+  }
+
+  .roadmap-dot {
+    position: absolute; left: -26px; top: 4px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 6px;
+    z-index: 1;
+  }
+
+  .roadmap-dot.done { border-color: var(--green); color: var(--green); box-shadow: 0 0 12px var(--green); }
+  .roadmap-dot.done::after { content: '✓'; font-size: 8px; }
+  .roadmap-dot.active { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: rotateDot 2s linear infinite; }
+  .roadmap-dot.active::after { content: '◉'; font-size: 8px; }
+  .roadmap-dot.next { border-color: var(--yellow); color: var(--yellow); }
+  .roadmap-dot.next::after { content: '○'; font-size: 8px; }
+  .roadmap-dot.future { border-color: rgba(255,255,255,0.2); color: rgba(255,255,255,0.2); }
+  .roadmap-dot.future::after { content: '·'; font-size: 12px; }
+
+  @keyframes rotateDot {
+    0%,100% { box-shadow: 0 0 12px var(--cyan), 0 0 24px rgba(0,255,247,0.3); }
+    50% { box-shadow: 0 0 20px var(--cyan), 0 0 40px rgba(0,255,247,0.5); }
+  }
+
+  .roadmap-phase-label {
+    font-size: 9px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .label-done { color: var(--green); }
+  .label-active { color: var(--cyan); }
+  .label-next { color: var(--yellow); }
+  .label-future { color: rgba(255,255,255,0.3); }
+
+  .roadmap-phase-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 8px;
+  }
+
+  .roadmap-items {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .roadmap-item {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 2px;
+    font-family: 'Fira Code', monospace;
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  .roadmap-item.done-item {
+    background: rgba(0,255,136,0.08);
+    border: 1px solid rgba(0,255,136,0.2);
+    color: rgba(0,255,136,0.8);
+  }
+
+  .roadmap-item.active-item {
+    background: rgba(0,255,247,0.08);
+    border: 1px solid rgba(0,255,247,0.3);
+    color: var(--cyan);
+  }
+
+  .roadmap-item.next-item {
+    background: rgba(255,230,0,0.06);
+    border: 1px solid rgba(255,230,0,0.2);
+    color: rgba(255,230,0,0.7);
+  }
+
+  .roadmap-item.future-item {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.3);
+  }
+
+  /* LIVE CODE BLOCK */
+  .code-block {
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(0,255,247,0.15);
+    border-radius: 4px;
+    overflow: hidden;
+    font-family: 'Fira Code', monospace;
+  }
+
+  .code-header {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 16px;
+    background: rgba(0,255,247,0.06);
+    border-bottom: 1px solid rgba(0,255,247,0.1);
+  }
+
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .code-dot:nth-child(1) { background: #ff5f57; }
+  .code-dot:nth-child(2) { background: #febc2e; }
+  .code-dot:nth-child(3) { background: #28c840; }
+
+  .code-filename {
+    font-size: 11px;
+    color: rgba(240,244,255,0.4);
+    margin-left: 8px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .code-body {
+    padding: 20px;
+    font-size: 12px;
+    line-height: 1.9;
+    overflow-x: auto;
+  }
+
+  .c-comment { color: rgba(120,145,120,0.8); }
+  .c-keyword { color: #ff79c6; }
+  .c-class { color: #50fa7b; }
+  .c-func { color: #66d9e8; }
+  .c-string { color: #f1fa8c; }
+  .c-num { color: #bd93f9; }
+  .c-ann { color: #ffb86c; }
+  .c-type { color: #8be9fd; }
+  .c-var { color: var(--white); }
+  .c-op { color: rgba(240,244,255,0.5); }
+
+  /* TYPING cursor */
+  .type-cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--cyan);
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    animation: blink .7s step-end infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .stat-card {
+    border: 1px solid var(--border);
+    padding: 16px;
+    border-radius: 4px;
+    text-align: center;
+    background: rgba(0,0,0,0.3);
+    transition: all .25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .stat-card:nth-child(1)::before { background: var(--cyan); }
+  .stat-card:nth-child(2)::before { background: var(--magenta); }
+  .stat-card:nth-child(3)::before { background: var(--green); }
+  .stat-card:nth-child(4)::before { background: var(--yellow); }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(0,255,247,0.3);
+  }
+
+  .stat-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(240,244,255,0.4);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* FOOTER */
+  .footer {
+    border: 1px solid var(--border);
+    padding: 20px 24px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(7,13,26,0.9);
+  }
+
+  .footer-left {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: rgba(240,244,255,0.35);
+  }
+
+  .footer-right {
+    display: flex; gap: 16px;
+  }
+
+  .footer-link {
+    font-size: 11px;
+    color: var(--cyan);
+    text-decoration: none;
+    font-family: 'Fira Code', monospace;
+    transition: all .2s;
+    opacity: 0.7;
+  }
+
+  .footer-link:hover { opacity: 1; text-shadow: var(--glow-cyan); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: rgba(0,255,247,0.3); border-radius: 2px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .wiki-layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+  }
+
+  @media (max-width: 500px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .hero { padding: 28px 20px; }
+    .section-body { padding: 16px; }
+  }
+
+  /* GLITCH TEXT */
+  .glitch {
+    position: relative;
+    display: inline-block;
+  }
+
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute; inset: 0;
+    font: inherit;
+    color: inherit;
+  }
+
+  .glitch::before {
+    color: var(--cyan);
+    animation: glitch1 4s infinite;
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+  }
+
+  .glitch::after {
+    color: var(--magenta);
+    animation: glitch2 4s infinite;
+    clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+  }
+
+  @keyframes glitch1 {
+    0%,95%,100% { transform: none; opacity: 0; }
+    96% { transform: translate(-2px, 1px); opacity: 1; }
+    97% { transform: translate(2px, -1px); opacity: 1; }
+    98%,99% { transform: none; opacity: 0; }
+  }
+
+  @keyframes glitch2 {
+    0%,93%,100% { transform: none; opacity: 0; }
+    94% { transform: translate(2px, 1px); opacity: 1; }
+    95% { transform: translate(-2px, -1px); opacity: 1; }
+    96%,99% { transform: none; opacity: 0; }
+  }
+
+  /* DIMENSION BADGE */
+  .dim-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid rgba(0,255,247,0.3);
+    border-radius: 2px;
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--cyan);
+    background: rgba(0,255,247,0.05);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+
+  .dim-badge span {
+    display: inline-block;
+    animation: spin4d 3s linear infinite;
+    font-size: 14px;
+  }
+
+  @keyframes spin4d {
+    0% { transform: rotateY(0deg); }
+    100% { transform: rotateY(360deg); }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="hypercube-canvas"></canvas>
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+
+<div class="wiki-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-title">// wiki index</div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">// overview</div>
+      <a href="#hero" class="nav-link active">→ Profile</a>
+      <a href="#stats" class="nav-link">→ Statistics</a>
+      <a href="#skills" class="nav-link">→ Tech Stack</a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">// projects</div>
+      <a href="#projects" class="nav-link">→ All Projects</a>
+      <a href="#android" class="nav-link">→ Android Apps</a>
+      <a href="#creative" class="nav-link">→ Creative Work</a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">// journey</div>
+      <a href="#roadmap" class="nav-link">→ Dev Roadmap</a>
+      <a href="#code" class="nav-link">→ Live Snippet</a>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-item"><div class="dot green"></div> Android Dev · Active</div>
+      <div class="status-item"><div class="dot cyan"></div> Portfolio · Live</div>
+      <div class="status-item"><div class="dot mag"></div> Open to Work · Yes</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <div class="dim-badge"><span>⬡</span> 4D_RENDERING_ACTIVE</div>
+      <div class="hero-tag">Developer Wiki · v2.0.26</div>
+      <h1 class="hero-name">
+        <div class="name-line1">MOE</div>
+        <div class="name-line2 glitch" data-text="KYAW AUNG">KYAW AUNG</div>
+      </h1>
+      <p class="hero-subtitle">
+        <span>Android Engineer</span> · Motion Designer · AI Integrator<br>
+        Crafting apps with Kotlin, Compose & mathematical beauty
+      </p>
+      <div class="hero-tags">
+        <span class="tag tag-cyan">Kotlin</span>
+        <span class="tag tag-cyan">Jetpack Compose</span>
+        <span class="tag tag-green">MVVM</span>
+        <span class="tag tag-mag">Firebase</span>
+        <span class="tag tag-yellow">Gemini API</span>
+        <span class="tag tag-purple">Motion Design</span>
+        <span class="tag tag-cyan">Room DB</span>
+        <span class="tag tag-green">Retrofit</span>
+        <span class="tag tag-mag">Myanmar 🇲🇲</span>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section id="stats">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--cyan)">10+</div>
+          <div class="stat-label">Projects</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--magenta)">4</div>
+          <div class="stat-label">Android Apps</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--green)">4D</div>
+          <div class="stat-label">Animations</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--yellow)">∞</div>
+          <div class="stat-label">Iterations</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS -->
+    <section class="wiki-section" id="skills">
+      <div class="section-header">
+        <div class="section-icon">⚡</div>
+        <div class="section-title">Tech Stack & Proficiency</div>
+        <div class="section-edit">[edit]</div>
+      </div>
+      <div class="section-body">
+
+        <div class="skill-row">
+          <div class="skill-name">Kotlin</div>
+          <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:92%;background:linear-gradient(90deg,#ff6a00,#ffb86c);animation-delay:.1s"></div></div>
+          <div class="skill-level">92%</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">Jetpack Compose</div>
+          <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:88%;background:linear-gradient(90deg,#0066ff,#00fff7);animation-delay:.2s"></div></div>
+          <div class="skill-level">88%</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">MVVM / Clean Arch</div>
+          <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:85%;background:linear-gradient(90deg,#00ff88,#00fff7);animation-delay:.3s"></div></div>
+          <div class="skill-level">85%</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">Firebase</div>
+          <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:80%;background:linear-gradient(90deg,#ffe600,#ff6a00);animation-delay:.4s"></div></div>
+          <div class="skill-level">80%</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">Room DB</div>
+          <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:82%;background:linear-gradient(90deg,#9000ff,#ff00c8);animation-delay:.5s"></div></div>
+          <div class="skill-level">82%</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">Retrofit / API</div>
+          <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:78%;background:linear-gradient(90deg,#00fff7,#0066ff);animation-delay:.6s"></div></div>
+          <div class="skill-level">78%</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">Motion Design</div>
+          <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:75%;background:linear-gradient(90deg,#ff00c8,#9000ff);animation-delay:.7s"></div></div>
+          <div class="skill-level">75%</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">Gemini AI API</div>
+          <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:70%;background:linear-gradient(90deg,#00ff88,#ffe600);animation-delay:.8s"></div></div>
+          <div class="skill-level">70%</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section class="wiki-section" id="projects">
+      <div class="section-header">
+        <div class="section-icon">◈</div>
+        <div class="section-title">Featured Projects</div>
+        <div class="section-edit">[view all]</div>
+      </div>
+      <div class="section-body" id="android">
+        <div class="project-grid">
+
+          <div class="project-card">
+            <div class="project-num">001 · Android</div>
+            <div class="project-name">Budget Tracker</div>
+            <div class="project-desc">Personal finance manager with smart categorization, visual charts, and offline-first Room DB architecture.</div>
+            <div class="project-stack">
+              <span class="stack-chip chip-kotlin">Kotlin</span>
+              <span class="stack-chip chip-compose">Compose</span>
+              <span class="stack-chip chip-room">Room DB</span>
+              <span class="stack-chip chip-retrofit">MVVM</span>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-num">002 · Android</div>
+            <div class="project-name">FoodSnap</div>
+            <div class="project-desc">Social food-sharing platform with real-time photo uploads, discovery feed, and Firebase cloud sync.</div>
+            <div class="project-stack">
+              <span class="stack-chip chip-kotlin">Kotlin</span>
+              <span class="stack-chip chip-compose">Compose</span>
+              <span class="stack-chip chip-firebase">Firebase</span>
+              <span class="stack-chip chip-retrofit">Retrofit</span>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-num">003 · Android</div>
+            <div class="project-name">FitPulse</div>
+            <div class="project-desc">Workout tracker with custom exercise builder, progress graphs, and local persistence via Room.</div>
+            <div class="project-stack">
+              <span class="stack-chip chip-kotlin">Kotlin</span>
+              <span class="stack-chip chip-compose">Compose</span>
+              <span class="stack-chip chip-room">Room DB</span>
+              <span class="stack-chip chip-firebase">Firebase</span>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-num">004 · Android · AI</div>
+            <div class="project-name">QuickNotes AI</div>
+            <div class="project-desc">AI-powered note-taking with voice transcription, Gemini API summarization, and smart organization.</div>
+            <div class="project-stack">
+              <span class="stack-chip chip-kotlin">Kotlin</span>
+              <span class="stack-chip chip-ai">Gemini API</span>
+              <span class="stack-chip chip-compose">Compose</span>
+              <span class="stack-chip chip-room">Room</span>
+            </div>
+          </div>
+
+          <div class="project-card" id="creative">
+            <div class="project-num">005 · Motion Design</div>
+            <div class="project-name">Logo Animator Studio</div>
+            <div class="project-desc">Custom logo animation toolkit with keyframe control, easing curves, and export pipeline.</div>
+            <div class="project-stack">
+              <span class="stack-chip chip-motion">Motion</span>
+              <span class="stack-chip chip-ai">After Effects</span>
+              <span class="stack-chip chip-motion">Lottie</span>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-num">006 · AI · Creative</div>
+            <div class="project-name">Generated</div>
+            <div class="project-desc">AI-driven generative art system producing unique compositions via diffusion model pipelines.</div>
+            <div class="project-stack">
+              <span class="stack-chip chip-ai">AI/ML</span>
+              <span class="stack-chip chip-kotlin">Kotlin</span>
+              <span class="stack-chip chip-motion">Generative</span>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-num">007 · Creative</div>
+            <div class="project-name">Banana In Costume 🍌</div>
+            <div class="project-desc">Viral-style character animation branding project with playful mascot design and motion storytelling.</div>
+            <div class="project-stack">
+              <span class="stack-chip chip-motion">Branding</span>
+              <span class="stack-chip chip-motion">2D Anim</span>
+              <span class="stack-chip chip-ai">Illustrator</span>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-num">008 · Cultural · Video</div>
+            <div class="project-name">Myanmar Festival Promo</div>
+            <div class="project-desc">Cultural video promotion showcasing Myanmar festival traditions with cinematic editing and motion typography.</div>
+            <div class="project-stack">
+              <span class="stack-chip chip-motion">Video Edit</span>
+              <span class="stack-chip chip-motion">Myanmar 🇲🇲</span>
+              <span class="stack-chip chip-firebase">Cultural</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ROADMAP -->
+    <section class="wiki-section" id="roadmap">
+      <div class="section-header">
+        <div class="section-icon">⬡</div>
+        <div class="section-title">Developer Roadmap</div>
+        <div class="section-edit">[2024 → 2026]</div>
+      </div>
+      <div class="section-body">
+        <div class="roadmap">
+
+          <div class="roadmap-phase">
+            <div class="roadmap-dot done"></div>
+            <div class="roadmap-phase-label label-done">// Phase I · Foundation</div>
+            <div class="roadmap-phase-title">Android Fundamentals</div>
+            <div class="roadmap-items">
+              <span class="roadmap-item done-item">✓ Kotlin OOP</span>
+              <span class="roadmap-item done-item">✓ XML Layouts</span>
+              <span class="roadmap-item done-item">✓ Activities & Fragments</span>
+              <span class="roadmap-item done-item">✓ Intents & Navigation</span>
+              <span class="roadmap-item done-item">✓ RecyclerView</span>
+              <span class="roadmap-item done-item">✓ SharedPreferences</span>
+            </div>
+          </div>
+
+          <div class="roadmap-phase">
+            <div class="roadmap-dot done"></div>
+            <div class="roadmap-phase-label label-done">// Phase II · Architecture</div>
+            <div class="roadmap-phase-title">Modern Android Dev</div>
+            <div class="roadmap-items">
+              <span class="roadmap-item done-item">✓ Jetpack Compose</span>
+              <span class="roadmap-item done-item">✓ MVVM Pattern</span>
+              <span class="roadmap-item done-item">✓ ViewModel + LiveData</span>
+              <span class="roadmap-item done-item">✓ Room Database</span>
+              <span class="roadmap-item done-item">✓ Retrofit + Coroutines</span>
+              <span class="roadmap-item done-item">✓ Dependency Injection</span>
+            </div>
+          </div>
+
+          <div class="roadmap-phase">
+            <div class="roadmap-dot done"></div>
+            <div class="roadmap-phase-label label-done">// Phase III · Cloud & Auth</div>
+            <div class="roadmap-phase-title">Firebase Ecosystem</div>
+            <div class="roadmap-items">
+              <span class="roadmap-item done-item">✓ Firebase Auth</span>
+              <span class="roadmap-item done-item">✓ Firestore</span>
+              <span class="roadmap-item done-item">✓ Cloud Storage</span>
+              <span class="roadmap-item done-item">✓ Push Notifications</span>
+              <span class="roadmap-item done-item">✓ Firebase Analytics</span>
+            </div>
+          </div>
+
+          <div class="roadmap-phase">
+            <div class="roadmap-dot active"></div>
+            <div class="roadmap-phase-label label-active">// Phase IV · Active Now ◉</div>
+            <div class="roadmap-phase-title">AI Integration & Portfolio</div>
+            <div class="roadmap-items">
+              <span class="roadmap-item active-item">◉ Gemini API</span>
+              <span class="roadmap-item active-item">◉ Voice Transcription</span>
+              <span class="roadmap-item active-item">◉ Portfolio Site</span>
+              <span class="roadmap-item active-item">◉ GitHub Profile 4D</span>
+              <span class="roadmap-item done-item">✓ ML Kit Integration</span>
+            </div>
+          </div>
+
+          <div class="roadmap-phase">
+            <div class="roadmap-dot next"></div>
+            <div class="roadmap-phase-label label-next">// Phase V · Up Next</div>
+            <div class="roadmap-phase-title">Advanced & Performance</div>
+            <div class="roadmap-items">
+              <span class="roadmap-item next-item">○ Kotlin Multiplatform</span>
+              <span class="roadmap-item next-item">○ Jetpack Compose Advanced</span>
+              <span class="roadmap-item next-item">○ WorkManager</span>
+              <span class="roadmap-item next-item">○ Custom View Drawing</span>
+              <span class="roadmap-item next-item">○ App Modularization</span>
+            </div>
+          </div>
+
+          <div class="roadmap-phase">
+            <div class="roadmap-dot future"></div>
+            <div class="roadmap-phase-label label-future">// Phase VI · Horizon</div>
+            <div class="roadmap-phase-title">Mastery & Leadership</div>
+            <div class="roadmap-items">
+              <span class="roadmap-item future-item">· Publish on Play Store</span>
+              <span class="roadmap-item future-item">· Open Source Contribution</span>
+              <span class="roadmap-item future-item">· Senior Android Role</span>
+              <span class="roadmap-item future-item">· Tech Lead</span>
+              <span class="roadmap-item future-item">· Build Own Product</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE CODE -->
+    <section class="wiki-section" id="code">
+      <div class="section-header">
+        <div class="section-icon">⟨/⟩</div>
+        <div class="section-title">Live Code Snippet</div>
+        <div class="section-edit">[Kotlin · Compose]</div>
+      </div>
+      <div class="section-body">
+        <div class="code-block">
+          <div class="code-header">
+            <div class="code-dot"></div>
+            <div class="code-dot"></div>
+            <div class="code-dot"></div>
+            <span class="code-filename">QuickNotesViewModel.kt</span>
+          </div>
+          <div class="code-body">
+<pre><span class="c-ann">@HiltViewModel</span>
+<span class="c-keyword">class</span> <span class="c-class">QuickNotesViewModel</span> <span class="c-ann">@Inject</span> <span class="c-keyword">constructor</span>(
+    <span class="c-keyword">private val</span> <span class="c-var">noteRepo</span><span class="c-op">:</span> <span class="c-type">NoteRepository</span>,
+    <span class="c-keyword">private val</span> <span class="c-var">gemini</span><span class="c-op">:</span> <span class="c-type">GeminiAiClient</span>
+) <span class="c-op">:</span> <span class="c-class">ViewModel</span>() {
+
+    <span class="c-keyword">private val</span> <span class="c-var">_uiState</span> <span class="c-op">=</span> <span class="c-func">MutableStateFlow</span>(NotesUiState())
+    <span class="c-keyword">val</span> <span class="c-var">uiState</span><span class="c-op">:</span> <span class="c-type">StateFlow</span><span class="c-op">&lt;</span>NotesUiState<span class="c-op">&gt;</span> <span class="c-op">=</span> <span class="c-var">_uiState</span>.<span class="c-func">asStateFlow</span>()
+
+    <span class="c-keyword">fun</span> <span class="c-func">summarizeWithAI</span>(<span class="c-var">noteId</span><span class="c-op">:</span> <span class="c-type">Long</span>) {
+        <span class="c-func">viewModelScope</span>.<span class="c-func">launch</span> {
+            <span class="c-var">_uiState</span>.<span class="c-func">update</span> { <span class="c-var">it</span>.<span class="c-func">copy</span>(<span class="c-var">isLoading</span> <span class="c-op">=</span> <span class="c-keyword">true</span>) }
+            <span class="c-keyword">val</span> <span class="c-var">note</span> <span class="c-op">=</span> <span class="c-var">noteRepo</span>.<span class="c-func">getNoteById</span>(<span class="c-var">noteId</span>)
+            <span class="c-keyword">val</span> <span class="c-var">summary</span> <span class="c-op">=</span> <span class="c-var">gemini</span>.<span class="c-func">summarize</span>(<span class="c-var">note</span>.<span class="c-var">content</span>)
+            <span class="c-var">_uiState</span>.<span class="c-func">update</span> {
+                <span class="c-var">it</span>.<span class="c-func">copy</span>(<span class="c-var">summary</span> <span class="c-op">=</span> <span class="c-var">summary</span>, <span class="c-var">isLoading</span> <span class="c-op">=</span> <span class="c-keyword">false</span>)
+            }
+        }
+    }
+}<span class="type-cursor"></span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="footer-left">
+        © 2026 Moe Kyaw Aung · Built with passion & Kotlin<br>
+        <span style="color:var(--cyan);font-size:10px">// last updated: 2026.03.08</span>
+      </div>
+      <div class="footer-right">
+        <a href="https://github.com/moekyawaung-web" class="footer-link">GitHub →</a>
+        <a href="#roadmap" class="footer-link">Roadmap →</a>
+        <a href="#projects" class="footer-link">Projects →</a>
+      </div>
+    </footer>
+
+  </main>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// CURSOR
+// ══════════════════════════════════════════
+const cursor = document.getElementById('cursor');
+const trail = document.getElementById('cursor-trail');
+let mx = 0, my = 0, tx = 0, ty = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+
+setInterval(() => {
+  tx += (mx - tx) * 0.15;
+  ty += (my - ty) * 0.15;
+  trail.style.left = tx + 'px';
+  trail.style.top = ty + 'px';
+}, 16);
+
+// ══════════════════════════════════════════
+// 4D HYPERCUBE CANVAS
+// ══════════════════════════════════════════
+const canvas = document.getElementById('hypercube-canvas');
+const ctx = canvas.getContext('2d');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+// 4D hypercube vertices
+function getVertices4D() {
+  const v = [];
+  for (let i = 0; i < 16; i++) {
+    v.push([
+      (i & 1) ? 1 : -1,
+      (i & 2) ? 1 : -1,
+      (i & 4) ? 1 : -1,
+      (i & 8) ? 1 : -1
+    ]);
+  }
+  return v;
+}
+
+// 4D edges: connect vertices differing by exactly 1 bit
+function getEdges4D() {
+  const e = [];
+  for (let i = 0; i < 16; i++) {
+    for (let j = i + 1; j < 16; j++) {
+      const diff = (i ^ j);
+      if (diff && (diff & (diff - 1)) === 0) e.push([i, j]);
+    }
+  }
+  return e;
+}
+
+// Rotation matrices in 4D planes
+function rot4D(v, xy, xz, xw, yz, yw, zw) {
+  let [x, y, z, w] = v;
+  // xy
+  let nx = x * Math.cos(xy) - y * Math.sin(xy);
+  let ny = x * Math.sin(xy) + y * Math.cos(xy);
+  x = nx; y = ny;
+  // xz
+  nx = x * Math.cos(xz) - z * Math.sin(xz);
+  let nz = x * Math.sin(xz) + z * Math.cos(xz);
+  x = nx; z = nz;
+  // xw
+  nx = x * Math.cos(xw) - w * Math.sin(xw);
+  let nw = x * Math.sin(xw) + w * Math.cos(xw);
+  x = nx; w = nw;
+  // yz
+  ny = y * Math.cos(yz) - z * Math.sin(yz);
+  nz = y * Math.sin(yz) + z * Math.cos(yz);
+  y = ny; z = nz;
+  // zw
+  nz = z * Math.cos(zw) - w * Math.sin(zw);
+  nw = z * Math.sin(zw) + w * Math.cos(zw);
+  z = nz; w = nw;
+  return [x, y, z, w];
+}
+
+// Project 4D → 3D → 2D
+function project4D(v4, wDist) {
+  const w = 1 / (wDist - v4[3]);
+  const x3 = v4[0] * w;
+  const y3 = v4[1] * w;
+  const z3 = v4[2] * w;
+  // 3D → 2D perspective
+  const zDist = 4;
+  const ww = 1 / (zDist - z3);
+  return [x3 * ww, y3 * ww, v4[3]];
+}
+
+const verts = getVertices4D();
+const edges = getEdges4D();
+const COLORS = ['#00fff7', '#ff00c8', '#ffe600', '#00ff88', '#9000ff', '#ff6a00', '#0066ff'];
+
+// Multiple hypercubes
+const cubes = [
+  { x: 0.5, y: 0.4, scale: 180, speed: [0.003, 0.005, 0.002, 0.004, 0.003, 0.006], angles: [0,0,0,0,0,0], colorIdx: 0 },
+  { x: 0.15, y: 0.75, scale: 90, speed: [0.006, 0.002, 0.007, 0.003, 0.005, 0.004], angles: [1,2,0.5,1.5,0,1], colorIdx: 1 },
+  { x: 0.85, y: 0.2, scale: 70, speed: [0.004, 0.008, 0.003, 0.006, 0.004, 0.005], angles: [2,0,1,0.5,1,2], colorIdx: 3 },
+  { x: 0.78, y: 0.8, scale: 55, speed: [0.007, 0.003, 0.005, 0.007, 0.002, 0.006], angles: [0.5,1,2,0,1,0.5], colorIdx: 4 },
+];
+
+// Particles
+const particles = [];
+for (let i = 0; i < 80; i++) {
+  particles.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: (Math.random() - .5) * 0.4,
+    vy: (Math.random() - .5) * 0.4,
+    r: Math.random() * 1.5 + 0.5,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    phase: Math.random() * Math.PI * 2
+  });
+}
+
+let t = 0;
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  t += 0.01;
+
+  // Draw particles
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.x < 0) p.x = canvas.width;
+    if (p.x > canvas.width) p.x = 0;
+    if (p.y < 0) p.y = canvas.height;
+    if (p.y > canvas.height) p.y = 0;
+    const alpha = 0.3 + 0.2 * Math.sin(t * 2 + p.phase);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color + Math.floor(alpha * 255).toString(16).padStart(2,'0');
+    ctx.fill();
+  });
+
+  // Draw hypercubes
+  cubes.forEach((cube, ci) => {
+    for (let k = 0; k < 6; k++) cube.angles[k] += cube.speed[k];
+
+    const projected = verts.map(v => {
+      const r = rot4D(v, ...cube.angles);
+      return project4D(r, 2.5);
+    });
+
+    const cx = cube.x * canvas.width;
+    const cy = cube.y * canvas.height;
+    const col = COLORS[cube.colorIdx % COLORS.length];
+    const col2 = COLORS[(cube.colorIdx + 2) % COLORS.length];
+
+    edges.forEach((e, ei) => {
+      const p1 = projected[e[0]];
+      const p2 = projected[e[1]];
+      const x1 = cx + p1[0] * cube.scale;
+      const y1 = cy + p1[1] * cube.scale;
+      const x2 = cx + p2[0] * cube.scale;
+      const y2 = cy + p2[1] * cube.scale;
+
+      const depth = (p1[2] + p2[2]) / 2;
+      const alpha = 0.15 + 0.35 * ((depth + 1) / 2);
+
+      const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+      grad.addColorStop(0, col + Math.floor(alpha * 255).toString(16).padStart(2,'0'));
+      grad.addColorStop(1, col2 + Math.floor(alpha * 0.5 * 255).toString(16).padStart(2,'0'));
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = ci === 0 ? 1.5 : 1;
+      ctx.stroke();
+    });
+
+    // Vertices glow
+    projected.forEach(p => {
+      const px = cx + p[0] * cube.scale;
+      const py = cy + p[1] * cube.scale;
+      const depth = (p[2] + 1) / 2;
+      ctx.beginPath();
+      ctx.arc(px, py, ci === 0 ? 2.5 : 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = col + Math.floor(depth * 200).toString(16).padStart(2,'0');
+      ctx.fill();
+    });
+  });
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+// ══════════════════════════════════════════
+// NAV ACTIVE STATE
+// ══════════════════════════════════════════
+const navLinks = document.querySelectorAll('.nav-link');
+const sections = ['hero','stats','skills','projects','roadmap','code'];
+
+window.addEventListener('scroll', () => {
+  const scrollY = window.scrollY + 120;
+  let current = sections[0];
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.offsetTop <= scrollY) current = id;
+  });
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href') === '#' + current) link.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
